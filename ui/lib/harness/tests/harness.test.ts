@@ -164,14 +164,17 @@ describe("createHarness", () => {
       type: "function",
     };
     const { client, requests } = scriptedClient([
-      [{ delta: "first", type: "text" }],
+      [callEvent("finish")],
       [{ delta: "continued", type: "text" }],
     ]);
     let executions = 0;
-    const events = await collect(client, [tool("agent_runtime_run_task", async () => {
-      executions++;
-      return { content: "repository inspected" };
-    })], {
+    const events = await collect(client, [
+      tool("agent_runtime_run_task", async () => {
+        executions++;
+        return { content: "repository inspected" };
+      }),
+      tool("finish"),
+    ], {
       initialToolCalls: [call],
       maxTurns: 1,
       onTurnLimit: async () => executions === 1,
