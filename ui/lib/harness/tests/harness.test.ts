@@ -9,8 +9,8 @@ import {
   type Message,
   type RunOptions,
   type Tool,
-  type ToolResult,
   type ToolCall,
+  type ToolResult,
 } from "../src/index.js";
 
 const USER: Message[] = [{ content: "hi", role: "user" }];
@@ -154,6 +154,31 @@ describe("createHarness", () => {
     expect(types(events).slice(0, 6)).toEqual([
       "turn_start", "tool_call_delta", "message", "tool_call", "tool_result", "turn_end",
     ]);
+    expect(last(events)).toMatchObject({ reason: "complete" });
+  });
+
+  it("does not repeat initial tool calls after continuing at the turn limit", async () => {
+    const call: ToolCall = {
+      function: { arguments: JSON.stringify({ task: "inspect the repository" }), name: "agent_runtime_run_task" },
+      id: "route_1",
+      type: "function",
+    };
+    const { client, requests } = scriptedClient([
+      [{ delta: "first", type: "text" }],
+      [{ delta: "continued", type: "text" }],
+    ]);
+    let executions = 0;
+    const events = await collect(client, [tool("agent_runtime_run_task", async () => {
+      executions++;
+      return { content: "repository inspected" };
+    })], {
+      initialToolCalls: [call],
+      maxTurns: 1,
+      onTurnLimit: async () => executions === 1,
+    });
+
+    expect(executions).toBe(1);
+    expect(requests).toHaveLength(2);
     expect(last(events)).toMatchObject({ reason: "complete" });
   });
 

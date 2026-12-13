@@ -147,33 +147,31 @@ async function* run(
         yield { toolCalls: partialCalls, type: "tool_call_delta" };
       } else {
         const stream = client.stream({
-        messages: history,
-        signal,
-        tools: definitions.length > 0 ? definitions : undefined,
-      });
+          messages: history,
+          signal,
+          tools: definitions.length > 0 ? definitions : undefined,
+        });
 
-      for await (const event of stream) {
-        if (event.type === "text") {
-          content += event.delta;
-          yield event;
-        } else if (event.type === "reasoning") {
-          reasoning += event.delta;
-          yield event;
-        } else if (event.type === "tool_calls") {
-          partialCalls = event.toolCalls;
-          yield { toolCalls: partialCalls, type: "tool_call_delta" };
-        } else if (event.type === "timings") {
-          if (event.timings) {
-            lastTimings = event.timings;
-            turnTimings = event.timings;
+        for await (const event of stream) {
+          if (event.type === "text") {
+            content += event.delta;
+            yield event;
+          } else if (event.type === "reasoning") {
+            reasoning += event.delta;
+            yield event;
+          } else if (event.type === "tool_calls") {
+            partialCalls = event.toolCalls;
+            yield { toolCalls: partialCalls, type: "tool_call_delta" };
+          } else if (event.type === "timings") {
+            if (event.timings) {
+              lastTimings = event.timings;
+              turnTimings = event.timings;
+            }
+
+            yield { ...event, llm: event.timings && addTimings(totals.llm, event.timings) };
+          } else {
+            yield event;
           }
-
-          yield { ...event, llm: event.timings && addTimings(totals.llm, event.timings) };
-        } else {
-          yield event;
-        }
-      }
-
         }
       }
 
