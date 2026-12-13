@@ -81,6 +81,7 @@ async function* run(
 
   let lastTimings: LlmTimings | undefined;
   let turn = 0;
+  let initialToolCallsPending = (options.initialToolCalls?.length ?? 0) > 0;
 
   const runTimings = (): Timings | undefined => {
     if (totals.toolCallsCount === 0) return lastTimings;
@@ -140,11 +141,12 @@ async function* run(
     });
 
     try {
-      if (turn === 0 && options.initialToolCalls?.length) {
-        partialCalls = options.initialToolCalls;
+      if (initialToolCallsPending) {
+        initialToolCallsPending = false;
+        partialCalls = options.initialToolCalls ?? [];
         yield { toolCalls: partialCalls, type: "tool_call_delta" };
       } else {
-      const stream = client.stream({
+        const stream = client.stream({
         messages: history,
         signal,
         tools: definitions.length > 0 ? definitions : undefined,
@@ -172,6 +174,7 @@ async function* run(
         }
       }
 
+        }
       }
 
       if (turnTimings) {

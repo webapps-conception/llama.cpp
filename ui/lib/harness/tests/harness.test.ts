@@ -10,6 +10,7 @@ import {
   type RunOptions,
   type Tool,
   type ToolResult,
+  type ToolCall,
 } from "../src/index.js";
 
 const USER: Message[] = [{ content: "hi", role: "user" }];
