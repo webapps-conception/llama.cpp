@@ -181,6 +181,8 @@ export interface AgenticToolPolicy {
 }
 
 export interface AgenticFlowParams {
+	/** Host-selected tool call to execute before the model's first turn. */
+	initialToolCall?: AgenticToolCallPayload;
 	conversationId: string;
 	/** ID of the flow's first assistant message, used to keep its stats live */
 	flowRootMessageId?: string;

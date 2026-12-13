@@ -140,6 +140,10 @@ async function* run(
     });
 
     try {
+      if (turn === 0 && options.initialToolCalls?.length) {
+        partialCalls = options.initialToolCalls;
+        yield { toolCalls: partialCalls, type: "tool_call_delta" };
+      } else {
       const stream = client.stream({
         messages: history,
         signal,
@@ -166,6 +170,8 @@ async function* run(
         } else {
           yield event;
         }
+      }
+
       }
 
       if (turnTimings) {

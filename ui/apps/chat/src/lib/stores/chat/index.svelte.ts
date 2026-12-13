@@ -21,7 +21,8 @@ import {
 	MessageRole,
 	MessageType,
 	ReasoningEffort,
-	StreamConnectionState
+	StreamConnectionState,
+	ToolCallType
 } from '#lib/enums/index.ts';
 import { ChatService } from '#lib/services/chat.service.ts';
 import { DatabaseService } from '#lib/services/database.service.ts';
@@ -38,7 +39,7 @@ import { mcpStore } from '#lib/stores/mcp/index.svelte.ts';
 import { modelsStore } from '#lib/stores/models/index.svelte.ts';
 import { settingsStore } from '#lib/stores/settings/index.svelte.ts';
 import { toolsStore } from '#lib/stores/tools.svelte.ts';
-import type { AgenticToolPolicy } from '#lib/types/agentic.js';
+import type { AgenticToolCallPayload, AgenticToolPolicy } from '#lib/types/agentic.js';
 import type {
 	ApiChatMessageData,
 	ChatMessageCompactionTimings,
@@ -62,6 +63,25 @@ import {
 	sliceAtLastCompaction
 } from '#lib/utils/index.ts';
 import { SvelteMap } from 'svelte/reactivity';
+
+const AGENT_RUNTIME_TOOL_NAME = "agent_runtime_run_task";
+
+/** Route high-confidence repository/code actions; ordinary explanations stay in chat. */
+function getAgentRuntimeTask(messages: DatabaseMessage[]): string | null {
+	const latest = [...messages].reverse().find((message) => message.role === MessageRole.USER);
+	const content = latest?.content;
+
+	if (typeof content !== "string" || !content.trim()) return null;
+
+	const trimmed = content.trim();
+	const explicit = trimmed.match(/^\/(?:agent|dev)\s+([\s\S]+)$/i);
+	if (explicit) return explicit[1].trim();
+
+	const action = /\b(?:inspect|examine|check|show|list|read|open|edit|modify|change|fix|create|add|remove|delete|implement|run|execute|test|build|review|stage|commit|diff|status|fetch|pull|analyse|analyser|examiner|vérifie|verifier|vérifier|montre|lister|liste|lis|ouvrir|modifie|modifier|corrige|corriger|crée|creer|créer|ajoute|ajouter|supprime|supprimer|implémente|implementer|implémenter|exécute|executer|exécuter|teste|tester|construis|construire|relis|relire)\b/i.test(trimmed);
+	const domain = /\b(?:git|github|repo(?:sitory)?|dépôt|depot|branche|branch|commit|pull request|merge request|code|fichier|file|tests?|pytest|docker|mcp|workspace|llama\.cpp)\b/i.test(trimmed);
+
+	return action && domain ? trimmed : null;
+}
 
 class ChatStore implements ChatStreamHost, ChatFlowsHost {
 	chatReasoningStates = new SvelteMap<string, boolean>();
@@ -1292,10 +1312,19 @@ class ChatStore implements ChatStreamHost, ChatFlowsHost {
 			}
 		};
 		const toolPolicy = this.toolPolicy();
+		const routedTask = getAgentRuntimeTask(allMessages);
+		const initialToolCall: AgenticToolCallPayload | undefined = routedTask
+			? {
+					id: "route_" + Date.now(),
+					type: ToolCallType.FUNCTION,
+					function: { name: AGENT_RUNTIME_TOOL_NAME, arguments: JSON.stringify({ task: routedTask }) }
+				}
+			: undefined;
 
 		// a plain chat sends the classic request below
 		if (agenticMode.enabled) {
 			const agenticResult = await agenticStore.runAgenticFlow({
+				initialToolCall,
 				callbacks: streamCallbacks,
 				conversationId: convId,
 				flowRootMessageId: assistantMessage.id,

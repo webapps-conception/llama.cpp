@@ -189,6 +189,8 @@ export type HarnessEvent =
   | { type: "error"; error: Error; timings?: Timings };
 
 export interface RunOptions {
+  /** Host-selected tool calls to execute before the first model turn. */
+  initialToolCalls?: ToolCall[];
   /** Turns before `onTurnLimit` is asked. Default: no limit. */
   maxTurns?: number;
   /** Resolve true to run `maxTurns` more turns. Default: the run ends. */

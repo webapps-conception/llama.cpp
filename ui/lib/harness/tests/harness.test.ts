@@ -131,6 +131,31 @@ describe("createHarness", () => {
     expect(requests[0].tools).toEqual([{ function: { name: "read" }, type: "function" }]);
   });
 
+  it("runs host-supplied initial tool calls before model tool selection", async () => {
+    const call: ToolCall = {
+      function: { arguments: JSON.stringify({ task: "inspect the repository" }), name: "agent_runtime_run_task" },
+      id: "route_1",
+      type: "function",
+    };
+    const { client, requests } = scriptedClient([[{ delta: "Task completed", type: "text" }]]);
+    let receivedCall: ToolCall | undefined;
+    const events = await collect(client, [tool("agent_runtime_run_task", async (toolCall) => {
+      receivedCall = toolCall;
+      return { content: "repository inspected" };
+    })], { initialToolCalls: [call] });
+
+    expect(receivedCall).toEqual(call);
+    expect(requests).toHaveLength(1);
+    expect(requests[0].messages.slice(1)).toEqual([
+      { content: undefined, reasoning_content: undefined, role: "assistant", tool_calls: [call] },
+      { content: "repository inspected", role: "tool", tool_call_id: "route_1" },
+    ]);
+    expect(types(events).slice(0, 6)).toEqual([
+      "turn_start", "tool_call_delta", "message", "tool_call", "tool_result", "turn_end",
+    ]);
+    expect(last(events)).toMatchObject({ reason: "complete" });
+  });
+
   it("sends a result's media parts after its text", async () => {
     const image = { image_url: { url: "data:image/png;base64,AAAA" }, type: "image_url" } as const;
     const { client, requests } = scriptedClient([[callEvent("shot")], []]);

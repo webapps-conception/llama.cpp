@@ -56,6 +56,7 @@ import type {
 	AgenticFlowCallbacks,
 	AgenticFlowOptions,
 	AgenticMessage,
+	AgenticToolCallPayload,
 	AgenticToolPolicy,
 	PendingPermissionRequest,
 	SteeringMessage
@@ -347,7 +348,8 @@ class AgenticStore {
 			messages,
 			options = {},
 			signal,
-			toolPolicy
+			toolPolicy,
+			initialToolCall
 		} = params;
 
 		// Clear any pending permissions/continue requests for this conversation when starting a new flow
@@ -357,7 +359,18 @@ class AgenticStore {
 		const tools = await this.toolsFor(toolPolicy);
 
 		if (tools.length === 0) {
+			if (initialToolCall) {
+				const error = new Error("Automatic development routing requires the Agent Runtime tool to be enabled.");
+				callbacks.onError?.(error);
+				return { error, handled: true };
+			}
 			return { handled: false };
+		}
+
+		if (initialToolCall && !tools.some((tool) => tool.function.name === initialToolCall.function.name)) {
+			const error = new Error("Automatic development routing cannot run: tool " + initialToolCall.function.name + " is disabled or unavailable.");
+			callbacks.onError?.(error);
+			return { error, handled: true };
 		}
 
 		const hasMcpServers = conversationsStore.preferences.policyEnabledServerIds().length > 0;
@@ -390,7 +403,8 @@ class AgenticStore {
 				messages: normalizedMessages,
 				options,
 				signal,
-				tools
+				tools,
+				initialToolCall
 			});
 
 			return { handled: true };
@@ -551,8 +565,9 @@ class AgenticStore {
 		agenticConfig: AgenticConfig;
 		callbacks: AgenticFlowCallbacks;
 		signal?: AbortSignal;
+		initialToolCall?: AgenticToolCallPayload;
 	}): Promise<void> {
-		const { agenticConfig, callbacks, conversationId, messages, options, signal, tools } = params;
+		const { agenticConfig, callbacks, conversationId, messages, options, signal, tools, initialToolCall } = params;
 		const {
 			createAssistantMessage,
 			createToolResultMessage,
@@ -581,6 +596,11 @@ class AgenticStore {
 		const events = harness.run(toAgenticMessages(messages) as Message[], harnessTools, signal, {
 			interrupted: () => this.gates.hasPendingSteeringMessage(conversationId),
 			maxTurns: agenticConfig.maxTurns,
+			initialToolCalls: initialToolCall ? [{
+				id: initialToolCall.id,
+				type: ToolCallType.FUNCTION,
+				function: initialToolCall.function
+			}] : undefined,
 			onTurnLimit: async () => {
 				// Turn limit reached - ask user whether to continue
 				const shouldContinue = await this.gates.requestContinue(conversationId, signal);
