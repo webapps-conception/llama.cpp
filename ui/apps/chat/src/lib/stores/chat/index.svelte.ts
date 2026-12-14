@@ -1313,16 +1313,18 @@ class ChatStore implements ChatStreamHost, ChatFlowsHost {
 		};
 		const toolPolicy = this.toolPolicy();
 		const routedTask = getAgentRuntimeTask(allMessages);
-		const initialToolCall: AgenticToolCallPayload | undefined = routedTask
-			? {
+		let initialToolCall: AgenticToolCallPayload | undefined;
+
+		if (routedTask) {
+			initialToolCall = {
 				id: 'route_' + Date.now(),
 				type: ToolCallType.FUNCTION,
 				function: {
 					name: AGENT_RUNTIME_TOOL_NAME,
 					arguments: JSON.stringify({ task: routedTask })
 				}
-			}
-			: undefined;
+			};
+		}
 
 		// a plain chat sends the classic request below
 		if (agenticMode.enabled) {
