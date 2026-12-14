@@ -360,15 +360,24 @@ class AgenticStore {
 
 		if (tools.length === 0) {
 			if (initialToolCall) {
-				const error = new Error("Automatic development routing requires the Agent Runtime tool to be enabled.");
+				const error = new Error(
+					'Automatic development routing requires the Agent Runtime tool to be enabled.'
+				);
 				callbacks.onError?.(error);
 				return { error, handled: true };
 			}
 			return { handled: false };
 		}
 
-		if (initialToolCall && !tools.some((tool) => tool.function.name === initialToolCall.function.name)) {
-			const error = new Error("Automatic development routing cannot run: tool " + initialToolCall.function.name + " is disabled or unavailable.");
+		if (
+			initialToolCall &&
+			!tools.some((tool) => tool.function.name === initialToolCall.function.name)
+		) {
+			const error = new Error(
+				'Automatic development routing cannot run: tool ' +
+					initialToolCall.function.name +
+					' is disabled or unavailable.'
+			);
 			callbacks.onError?.(error);
 			return { error, handled: true };
 		}
@@ -596,11 +605,15 @@ class AgenticStore {
 		const events = harness.run(toAgenticMessages(messages) as Message[], harnessTools, signal, {
 			interrupted: () => this.gates.hasPendingSteeringMessage(conversationId),
 			maxTurns: agenticConfig.maxTurns,
-			initialToolCalls: initialToolCall ? [{
-				id: initialToolCall.id,
-				type: ToolCallType.FUNCTION,
-				function: initialToolCall.function
-			}] : undefined,
+			initialToolCalls: initialToolCall
+				? [
+						{
+							id: initialToolCall.id,
+							type: ToolCallType.FUNCTION,
+							function: initialToolCall.function
+						}
+					]
+				: undefined,
 			onTurnLimit: async () => {
 				// Turn limit reached - ask user whether to continue
 				const shouldContinue = await this.gates.requestContinue(conversationId, signal);
