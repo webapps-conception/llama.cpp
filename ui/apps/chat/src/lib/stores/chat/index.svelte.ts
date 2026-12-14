@@ -77,8 +77,96 @@ function getAgentRuntimeTask(messages: DatabaseMessage[]): string | null {
 	const explicit = trimmed.match(/^\/(?:agent|dev)\s+([\s\S]+)$/i);
 	if (explicit) return explicit[1].trim();
 
-	const action = /\b(?:inspect|examine|check|show|list|read|open|edit|modify|change|fix|create|add|remove|delete|implement|run|execute|test|build|review|stage|commit|diff|status|fetch|pull|analyse|analyser|examiner|vérifie|verifier|vérifier|montre|lister|liste|lis|ouvrir|modifie|modifier|corrige|corriger|crée|creer|créer|ajoute|ajouter|supprime|supprimer|implémente|implementer|implémenter|exécute|executer|exécuter|teste|tester|construis|construire|relis|relire)\b/i.test(trimmed);
-	const domain = /\b(?:git|github|repo(?:sitory)?|dépôt|depot|branche|branch|commit|pull request|merge request|code|fichier|file|tests?|pytest|docker|mcp|workspace|llama\.cpp)\b/i.test(trimmed);
+	const actionWords = [
+		'inspect',
+		'examine',
+		'check',
+		'show',
+		'list',
+		'read',
+		'open',
+		'edit',
+		'modify',
+		'change',
+		'fix',
+		'create',
+		'add',
+		'remove',
+		'delete',
+		'implement',
+		'run',
+		'execute',
+		'test',
+		'build',
+		'review',
+		'stage',
+		'commit',
+		'diff',
+		'status',
+		'fetch',
+		'pull',
+		'analyse',
+		'analyser',
+		'examiner',
+		'vérifie',
+		'verifier',
+		'vérifier',
+		'montre',
+		'lister',
+		'liste',
+		'lis',
+		'ouvrir',
+		'modifie',
+		'modifier',
+		'corrige',
+		'corriger',
+		'crée',
+		'creer',
+		'créer',
+		'ajoute',
+		'ajouter',
+		'supprime',
+		'supprimer',
+		'implémente',
+		'implementer',
+		'implémenter',
+		'exécute',
+		'executer',
+		'exécuter',
+		'teste',
+		'tester',
+		 construis'.trim(),
+		'construire',
+		'relis',
+		'relire'
+	];
+	const domainWords = [
+		'git',
+		'github',
+		'repo(?:sitory)?',
+		'dépôt',
+		'depot',
+		'branche',
+		'branch',
+		'commit',
+		'pull request',
+		'merge request',
+		'code',
+		'fichier',
+		'file',
+		'tests?',
+		'pytest',
+		'docker',
+		'mcp',
+		'workspace',
+		'llama\\.cpp'
+	];
+	const action = new RegExp('\\\\b(?:' + actionWords.join('|') + ')\\\\b', 'i').test(
+		trimmed
+	);
+	const domain = new RegExp('\\\\b(?:' + domainWords.join('|') + ')\\\\b', 'i').test(
+		trimmed
+	);
 
 	return action && domain ? trimmed : null;
 }
