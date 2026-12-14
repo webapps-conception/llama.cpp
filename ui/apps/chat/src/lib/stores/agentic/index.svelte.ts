@@ -576,7 +576,16 @@ class AgenticStore {
 		signal?: AbortSignal;
 		initialToolCall?: AgenticToolCallPayload;
 	}): Promise<void> {
-		const { agenticConfig, callbacks, conversationId, messages, options, signal, tools, initialToolCall } = params;
+		const {
+			agenticConfig,
+			callbacks,
+			conversationId,
+			messages,
+			options,
+			signal,
+			tools,
+			initialToolCall
+		} = params;
 		const {
 			createAssistantMessage,
 			createToolResultMessage,
