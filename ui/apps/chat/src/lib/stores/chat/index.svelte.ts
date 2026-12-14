@@ -135,7 +135,7 @@ function getAgentRuntimeTask(messages: DatabaseMessage[]): string | null {
 		'exécuter',
 		'teste',
 		'tester',
-		 construis'.trim(),
+		'construis',
 		'construire',
 		'relis',
 		'relire'
