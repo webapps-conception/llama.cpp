@@ -64,14 +64,14 @@ import {
 } from '#lib/utils/index.ts';
 import { SvelteMap } from 'svelte/reactivity';
 
-const AGENT_RUNTIME_TOOL_NAME = "agent_runtime_run_task";
+const AGENT_RUNTIME_TOOL_NAME = 'agent_runtime_run_task';
 
 /** Route high-confidence repository/code actions; ordinary explanations stay in chat. */
 function getAgentRuntimeTask(messages: DatabaseMessage[]): string | null {
 	const latest = [...messages].reverse().find((message) => message.role === MessageRole.USER);
 	const content = latest?.content;
 
-	if (typeof content !== "string" || !content.trim()) return null;
+	if (typeof content !== 'string' || !content.trim()) return null;
 
 	const trimmed = content.trim();
 	const explicit = trimmed.match(/^\/(?:agent|dev)\s+([\s\S]+)$/i);
@@ -1315,9 +1315,12 @@ class ChatStore implements ChatStreamHost, ChatFlowsHost {
 		const routedTask = getAgentRuntimeTask(allMessages);
 		const initialToolCall: AgenticToolCallPayload | undefined = routedTask
 			? {
-					id: "route_" + Date.now(),
+					id: 'route_' + Date.now(),
 					type: ToolCallType.FUNCTION,
-					function: { name: AGENT_RUNTIME_TOOL_NAME, arguments: JSON.stringify({ task: routedTask }) }
+					function: {
+						name: AGENT_RUNTIME_TOOL_NAME,
+						arguments: JSON.stringify({ task: routedTask })
+					}
 				}
 			: undefined;
 
