@@ -161,10 +161,10 @@ function getAgentRuntimeTask(messages: DatabaseMessage[]): string | null {
 		'workspace',
 		'llama\\.cpp'
 	];
-	const action = new RegExp('\\\\b(?:' + actionWords.join('|') + ')\\\\b', 'i').test(
+	const action = new RegExp('\\b(?:' + actionWords.join('|') + ')\\b', 'i').test(
 		trimmed
 	);
-	const domain = new RegExp('\\\\b(?:' + domainWords.join('|') + ')\\\\b', 'i').test(
+	const domain = new RegExp('\\b(?:' + domainWords.join('|') + ')\\b', 'i').test(
 		trimmed
 	);
 
