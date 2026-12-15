@@ -1419,8 +1419,8 @@ class ChatStore implements ChatStreamHost, ChatFlowsHost {
 			const agenticResult = await agenticStore.runAgenticFlow({
 				callbacks: streamCallbacks,
 				conversationId: convId,
-				initialToolCall,
 				flowRootMessageId: assistantMessage.id,
+				initialToolCall,
 				messages: allMessages,
 				options: {
 					...this.getApiOptions(),
