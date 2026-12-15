@@ -75,7 +75,10 @@ function getAgentRuntimeTask(messages: DatabaseMessage[]): string | null {
 
 	const trimmed = content.trim();
 	const explicit = trimmed.match(/^\/(?:agent|dev)\s+([\s\S]+)$/i);
-	if (explicit) return explicit[1].trim();
+	if (explicit) {
+
+		return explicit[1].trim();
+	}
 
 	const actionWords = [
 		'inspect',
@@ -1397,24 +1400,25 @@ class ChatStore implements ChatStreamHost, ChatFlowsHost {
 		};
 		const toolPolicy = this.toolPolicy();
 		const routedTask = getAgentRuntimeTask(allMessages);
+
 		let initialToolCall: AgenticToolCallPayload | undefined;
 
 		if (routedTask) {
 			initialToolCall = {
 				id: 'route_' + Date.now(),
-				type: ToolCallType.FUNCTION,
 				function: {
-					name: AGENT_RUNTIME_TOOL_NAME,
-					arguments: JSON.stringify({ task: routedTask })
-				}
+					arguments: JSON.stringify({ task: routedTask }),
+					name: AGENT_RUNTIME_TOOL_NAME
+				},
+				type: ToolCallType.FUNCTION
 			};
 		}
 
 		// a plain chat sends the classic request below
 		if (agenticMode.enabled) {
 			const agenticResult = await agenticStore.runAgenticFlow({
-				initialToolCall,
 				callbacks: streamCallbacks,
+				initialToolCall,
 				conversationId: convId,
 				flowRootMessageId: assistantMessage.id,
 				messages: allMessages,
