@@ -618,7 +618,6 @@ class AgenticStore {
 		const streamedResults = new SvelteMap<string, { content: string; messageId: string }>();
 		const events = harness.run(toAgenticMessages(messages) as Message[], harnessTools, signal, {
 			interrupted: () => this.gates.hasPendingSteeringMessage(conversationId),
-			maxTurns: agenticConfig.maxTurns,
 			initialToolCalls: initialToolCall
 				? [
 						{
@@ -628,6 +627,7 @@ class AgenticStore {
 						}
 					]
 				: undefined,
+			maxTurns: agenticConfig.maxTurns,
 			onTurnLimit: async () => {
 				// Turn limit reached - ask user whether to continue
 				const shouldContinue = await this.gates.requestContinue(conversationId, signal);
