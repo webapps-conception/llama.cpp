@@ -414,8 +414,8 @@ class AgenticStore {
 				agenticConfig,
 				callbacks,
 				conversationId,
-				messages: normalizedMessages,
 				initialToolCall,
+				messages: normalizedMessages,
 				options,
 				signal,
 				tools
