@@ -345,11 +345,11 @@ class AgenticStore {
 			callbacks,
 			conversationId,
 			flowRootMessageId,
+			initialToolCall,
 			messages,
 			options = {},
 			signal,
-			toolPolicy,
-			initialToolCall
+			toolPolicy
 		} = params;
 
 		// Clear any pending permissions/continue requests for this conversation when starting a new flow
@@ -363,9 +363,12 @@ class AgenticStore {
 				const error = new Error(
 					'Automatic development routing requires the Agent Runtime tool to be enabled.'
 				);
+
 				callbacks.onError?.(error);
+
 				return { error, handled: true };
 			}
+
 			return { handled: false };
 		}
 
@@ -378,7 +381,9 @@ class AgenticStore {
 					initialToolCall.function.name +
 					' is disabled or unavailable.'
 			);
+
 			callbacks.onError?.(error);
+
 			return { error, handled: true };
 		}
 
@@ -412,8 +417,8 @@ class AgenticStore {
 				messages: normalizedMessages,
 				options,
 				signal,
-				tools,
-				initialToolCall
+				initialToolCall,
+				tools
 			});
 
 			return { handled: true };
@@ -582,9 +587,9 @@ class AgenticStore {
 			conversationId,
 			messages,
 			options,
+			initialToolCall,
 			signal,
-			tools,
-			initialToolCall
+			tools
 		} = params;
 		const {
 			createAssistantMessage,
@@ -617,9 +622,9 @@ class AgenticStore {
 			initialToolCalls: initialToolCall
 				? [
 						{
+							function: initialToolCall.function,
 							id: initialToolCall.id,
-							type: ToolCallType.FUNCTION,
-							function: initialToolCall.function
+							type: ToolCallType.FUNCTION
 						}
 					]
 				: undefined,
