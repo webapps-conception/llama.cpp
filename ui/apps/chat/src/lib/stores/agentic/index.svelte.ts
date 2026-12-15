@@ -628,15 +628,6 @@ class AgenticStore {
 				: undefined,
 			interrupted: () => this.gates.hasPendingSteeringMessage(conversationId),
 			maxTurns: agenticConfig.maxTurns,
-				? [
-						{
-							function: initialToolCall.function,
-							id: initialToolCall.id,
-							type: ToolCallType.FUNCTION
-						}
-					]
-				: undefined,
-			maxTurns: agenticConfig.maxTurns,
 			onTurnLimit: async () => {
 				// Turn limit reached - ask user whether to continue
 				const shouldContinue = await this.gates.requestContinue(conversationId, signal);
