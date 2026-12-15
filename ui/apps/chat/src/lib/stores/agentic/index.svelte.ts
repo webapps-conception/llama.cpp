@@ -415,9 +415,9 @@ class AgenticStore {
 				callbacks,
 				conversationId,
 				messages: normalizedMessages,
+				initialToolCall,
 				options,
 				signal,
-				initialToolCall,
 				tools
 			});
 
@@ -585,9 +585,9 @@ class AgenticStore {
 			agenticConfig,
 			callbacks,
 			conversationId,
+			initialToolCall,
 			messages,
 			options,
-			initialToolCall,
 			signal,
 			tools
 		} = params;
@@ -617,8 +617,17 @@ class AgenticStore {
 		// result messages of streaming tools, created while the tool runs, by tool call id
 		const streamedResults = new SvelteMap<string, { content: string; messageId: string }>();
 		const events = harness.run(toAgenticMessages(messages) as Message[], harnessTools, signal, {
-			interrupted: () => this.gates.hasPendingSteeringMessage(conversationId),
 			initialToolCalls: initialToolCall
+				? [
+						{
+							function: initialToolCall.function,
+							id: initialToolCall.id,
+							type: ToolCallType.FUNCTION
+						}
+					]
+				: undefined,
+			interrupted: () => this.gates.hasPendingSteeringMessage(conversationId),
+			maxTurns: agenticConfig.maxTurns,
 				? [
 						{
 							function: initialToolCall.function,
