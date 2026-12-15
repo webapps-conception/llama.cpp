@@ -75,8 +75,8 @@ function getAgentRuntimeTask(messages: DatabaseMessage[]): string | null {
 
 	const trimmed = content.trim();
 	const explicit = trimmed.match(/^\/(?:agent|dev)\s+([\s\S]+)$/i);
-	if (explicit) {
 
+	if (explicit) {
 		return explicit[1].trim();
 	}
 
