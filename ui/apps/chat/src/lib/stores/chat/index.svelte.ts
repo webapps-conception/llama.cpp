@@ -76,6 +76,7 @@ function getAgentRuntimeTask(messages: DatabaseMessage[]): string | null {
 	const trimmed = content.trim();
 	const explicit = trimmed.match(/^\/(?:agent|dev)\s+([\s\S]+)$/i);
 	if (explicit) {
+
 		return explicit[1].trim();
 	}
 
@@ -1404,11 +1405,11 @@ class ChatStore implements ChatStreamHost, ChatFlowsHost {
 
 		if (routedTask) {
 			initialToolCall = {
-				id: 'route_' + Date.now(),
 				function: {
 					arguments: JSON.stringify({ task: routedTask }),
 					name: AGENT_RUNTIME_TOOL_NAME
 				},
+				id: 'route_' + Date.now(),
 				type: ToolCallType.FUNCTION
 			};
 		}
@@ -1417,8 +1418,8 @@ class ChatStore implements ChatStreamHost, ChatFlowsHost {
 		if (agenticMode.enabled) {
 			const agenticResult = await agenticStore.runAgenticFlow({
 				callbacks: streamCallbacks,
-				initialToolCall,
 				conversationId: convId,
+				initialToolCall,
 				flowRootMessageId: assistantMessage.id,
 				messages: allMessages,
 				options: {
