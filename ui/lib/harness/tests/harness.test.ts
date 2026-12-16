@@ -157,6 +157,35 @@ describe("createHarness", () => {
     expect(last(events)).toMatchObject({ reason: "complete" });
   });
 
+  it("hides and blocks an initial tool from subsequent model turns", async () => {
+    const call: ToolCall = {
+      function: { arguments: JSON.stringify({ task: "inspect the repository" }), name: "agent_runtime_run_task" },
+      id: "route_1",
+      type: "function",
+    };
+    const { client, requests } = scriptedClient([
+      [callEvent("agent_runtime_run_task")],
+      [{ delta: "final report", type: "text" }],
+    ]);
+    let executions = 0;
+    const events = await collect(client, [tool("agent_runtime_run_task", async () => {
+      executions++;
+      return { content: "repository inspected" };
+    })], { initialToolCalls: [call] });
+
+    expect(executions).toBe(1);
+    expect(requests).toHaveLength(2);
+    expect(requests[1].tools).toEqual([]);
+    expect(results(events).map((event) => event.result)).toEqual([
+      { content: "repository inspected" },
+      {
+        content: "Error: Tool agent_runtime_run_task was already executed as an initial routed action and cannot be called again in this run.",
+        isError: true,
+      },
+    ]);
+    expect(last(events)).toMatchObject({ reason: "complete" });
+  });
+
   it("does not repeat initial tool calls after continuing at the turn limit", async () => {
     const call: ToolCall = {
       function: { arguments: JSON.stringify({ task: "inspect the repository" }), name: "agent_runtime_run_task" },

@@ -70,6 +70,8 @@ async function* run(
   const history = [...messages];
   const definitions = tools.map((tool) => tool.definition);
   const toolsByName = new Map(tools.map((tool) => [tool.definition.function.name, tool]));
+  const initialToolNames = new Set(options.initialToolCalls?.map((call) => call.function.name));
+  const consumedInitialToolNames = new Set<string>();
   const totals: RunTimings = {
     llm: emptyTotals(),
     perTurn: [],
@@ -149,7 +151,9 @@ async function* run(
         const stream = client.stream({
           messages: history,
           signal,
-          tools: definitions.length > 0 ? definitions : undefined,
+          tools: definitions.length > 0
+            ? definitions.filter((definition) => !consumedInitialToolNames.has(definition.function.name))
+            : undefined,
         });
 
         for await (const event of stream) {
@@ -279,7 +283,12 @@ async function* run(
 
       let result: ToolResult;
 
-      if (!tool) {
+      if (consumedInitialToolNames.has(toolCall.function.name)) {
+        result = {
+          content: `Error: Tool ${toolCall.function.name} was already executed as an initial routed action and cannot be called again in this run.`,
+          isError: true,
+        };
+      } else if (!tool) {
         result = { content: `Error: Unknown tool: ${toolCall.function.name}`, isError: true };
       } else {
         // only the latest update matters, so a slow consumer skips the ones in between
@@ -355,6 +364,10 @@ async function* run(
         yield done("aborted");
 
         return;
+      }
+
+      if (initialToolNames.has(toolCall.function.name)) {
+        consumedInitialToolNames.add(toolCall.function.name);
       }
 
       yield { result, skipped: false, toolCall, type: "tool_result" };
