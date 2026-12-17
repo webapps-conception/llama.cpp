@@ -153,6 +153,89 @@ function withTotalTime<T extends ChatMessageTimings | undefined>(timings: T, sta
 	return { ...timings, agentic: { ...timings.agentic, totalMs: Date.now() - startedAt } };
 }
 
+
+const AGENT_RUNTIME_TOOL = 'agent_runtime_run_task';
+
+type AgentRuntimeToolExecution = ToolExecutionResult & {
+	terminal?: boolean;
+	finalContent?: string;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Agent Runtime is the authority for a routed development task. Parse its
+ * structured result here and stop the outer model loop: a second model turn
+ * must not rewrite a failure into an apparent success.
+ */
+function formatAgentRuntimeResult(result: ToolExecutionResult): AgentRuntimeToolExecution {
+	let payload: Record<string, unknown>;
+
+	try {
+		const parsed: unknown = JSON.parse(result.content);
+		if (!isRecord(parsed)) throw new Error('not an object');
+		payload = parsed;
+	} catch {
+		const message =
+			'Agent Runtime failure: invalid or missing structured response. No task result can be trusted.';
+		return {
+			content: message,
+			finalContent: message,
+			isError: true,
+			terminal: true
+		};
+	}
+
+	let status = typeof payload.status === 'string' ? payload.status : 'INVALID_RESPONSE';
+	let summary =
+		typeof payload.summary === 'string' && payload.summary.trim()
+			? payload.summary
+			: 'Agent Runtime returned no usable summary.';
+	const reason = typeof payload.reason === 'string' ? payload.reason : undefined;
+	const toolCalls = typeof payload.tool_calls === 'number' ? payload.tool_calls : -1;
+	const toolResults = Array.isArray(payload.tool_results) ? payload.tool_results : [];
+
+	if (
+		status === 'COMPLETED' &&
+		(result.isError || !Number.isInteger(toolCalls) || toolCalls < 1 || toolResults.length < 1)
+	) {
+		status = 'FAILED';
+		summary = 'The runtime reported completion without a successful, verifiable tool result.';
+	}
+
+	const evidence = toolResults.map((item, index) => {
+		if (!isRecord(item)) return `### Tool result ${index + 1}\nMalformed tool-result record.`;
+		const name = typeof item.tool === 'string' ? item.tool : `Tool ${index + 1}`;
+		const value =
+			typeof item.result === 'string'
+				? item.result
+				: JSON.stringify(item.result ?? null);
+		return `### ${name}\n${value}`;
+	});
+
+	const report = [
+		`Agent Runtime status: ${status}`,
+		`Summary: ${summary}`,
+		`Tool calls: ${toolCalls}`,
+		'Raw tool evidence:',
+		...(evidence.length > 0 ? evidence : ['No tool result was recorded.'])
+	].join('\n\n');
+
+	const finalContent =
+		status === 'COMPLETED'
+			? `Tâche exécutée par Agent Runtime.\n\n${summary}\n\nLes sorties brutes des outils sont affichées dans le résultat MCP ci-dessus.`
+			: `Tâche non exécutée ou non vérifiée — Agent Runtime : ${status}${reason ? ` (${reason})` : ''}.\n\n${summary}\n\nAucun résultat n'est présenté comme vérifié.`;
+
+	return {
+		content: report,
+		finalContent,
+		isError: result.isError || status !== 'COMPLETED',
+		terminal: true
+	};
+}
+
 class AgenticStore {
 	// permission, continue and steering gates the loop waits on between turns
 	private gates = new AgenticGates();
@@ -466,7 +549,7 @@ class AgenticStore {
 		conversationId: string;
 		effectiveModel: string;
 		toolCall: ToolCall;
-	}): Promise<ToolExecutionResult> {
+	}): Promise<AgentRuntimeToolExecution> {
 		const { callbacks, context, conversationId, effectiveModel, toolCall } = params;
 		const { signal } = context;
 		const toolName = toolCall.function.name;
@@ -564,7 +647,10 @@ class AgenticStore {
 		};
 		const executionResult = await mcpStore.executeTool(mcpCall, signal);
 
-		return { content: executionResult.content, isError: false };
+		if (toolName === AGENT_RUNTIME_TOOL) return formatAgentRuntimeResult(executionResult);
+
+		// Preserve MCP isError: a server-declared tool failure is not a successful call.
+		return { content: executionResult.content, isError: executionResult.isError };
 	}
 
 	/**
@@ -828,7 +914,7 @@ class AgenticStore {
 		// the time waiting for permission does not count
 		const toolStartTime = performance.now();
 
-		let execution: ToolExecutionResult;
+		let execution: AgentRuntimeToolExecution;
 
 		// Streaming tools (currently only exec_shell_command): mark
 		// the session so the matching renderer can switch to live mode.
@@ -837,7 +923,16 @@ class AgenticStore {
 		try {
 			execution =
 				permission === ToolPermissionDecision.DENY
-					? { content: 'Tool execution was denied by the user.', isError: true }
+					? {
+							content: 'Tool execution was denied by the user.',
+							isError: true,
+							...(toolName === AGENT_RUNTIME_TOOL
+								? {
+									terminal: true,
+									finalContent: 'Agent Runtime execution was denied. No task was executed.'
+								}
+								: {})
+						  }
 					: await this.dispatchTool({
 							callbacks,
 							context,
@@ -850,7 +945,13 @@ class AgenticStore {
 
 			execution = {
 				content: `Error: ${error instanceof Error ? error.message : String(error)}`,
-				isError: true
+				isError: true,
+				...(toolName === AGENT_RUNTIME_TOOL
+					? {
+						terminal: true,
+						finalContent: `Agent Runtime execution failed: ${error instanceof Error ? error.message : String(error)}. No verified task result is available.`
+					}
+					: {})
 			};
 		} finally {
 			this.updateSession(conversationId, { executingToolCallId: null });
@@ -864,6 +965,8 @@ class AgenticStore {
 			details: attachments,
 			durationMs,
 			isError: execution.isError,
+			terminal: execution.terminal,
+			finalContent: execution.finalContent,
 			parts: await toolResultMediaParts(
 				attachments,
 				{

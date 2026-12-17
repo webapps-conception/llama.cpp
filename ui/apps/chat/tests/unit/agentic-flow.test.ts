@@ -24,6 +24,7 @@ import {
 import { ChatService } from '#lib/services/chat.service.ts';
 import { ToolsService } from '#lib/services/tools.service.ts';
 import { agenticStore } from '#lib/stores/agentic/index.svelte.ts';
+import { mcpStore } from '#lib/stores/mcp/index.svelte.ts';
 import { modelsStore } from '#lib/stores/models/index.svelte.ts';
 import { permissionsStore } from '#lib/stores/permissions.svelte.ts';
 import { toolsStore } from '#lib/stores/tools.svelte.ts';
@@ -448,3 +449,73 @@ describe('agentic flow', () => {
 		expect(requests).toHaveLength(1);
 	});
 });
+
+
+	it('returns Agent Runtime failure directly without asking the model to paraphrase it', async () => {
+		mockTools(ToolSource.MCP, 'agent_runtime_run_task');
+		vi.spyOn(mcpStore, 'hasEnabledServers').mockReturnValue(true);
+		vi.spyOn(mcpStore, 'executeTool').mockResolvedValue({
+			content: JSON.stringify({
+				task_id: 'task-1',
+				status: 'NO_ACTION',
+				turns: 1,
+				tool_calls: 0,
+				summary: 'Aucun outil n’a été exécuté. Aucun résultat ne peut être confirmé.',
+				tool_results: [],
+				reason: 'NO_STRUCTURED_TOOL_CALL',
+				completion_basis: 'runtime_terminal_condition'
+			}),
+			isError: false
+		});
+		const send = vi.spyOn(ChatService, 'sendMessage');
+		const { callbacks, named } = recorder();
+
+		const result = await agenticStore.runAgenticFlow({
+			callbacks,
+			conversationId: CONV_ID,
+			messages: USER_MESSAGES,
+			initialToolCall: {
+				id: 'route_1',
+				function: {
+					name: 'agent_runtime_run_task',
+					arguments: JSON.stringify({ task: 'Read README.md' })
+				}
+			}
+		});
+
+		expect(result).toEqual({ handled: true });
+		expect(send).not.toHaveBeenCalled();
+		expect(named('createToolResultMessage').at(-1)?.[2]).toContain(
+			'Agent Runtime status: NO_ACTION'
+		);
+		expect(named('onAssistantTurnComplete').at(-1)?.[1]).toContain(
+			'Tâche non exécutée ou non vérifiée'
+		);
+		expect(named('onAssistantTurnComplete').at(-1)?.[1]).toContain(
+			'NO_STRUCTURED_TOOL_CALL'
+		);
+	});
+
+	it('preserves MCP server isError instead of marking every MCP call successful', async () => {
+		mockTools(ToolSource.MCP, 'failing_mcp_tool');
+		vi.spyOn(mcpStore, 'hasEnabledServers').mockReturnValue(true);
+		vi.spyOn(mcpStore, 'executeTool').mockResolvedValue({
+			content: 'Permission denied by MCP server.',
+			isError: true
+		});
+		const requests = mockTurns(
+			(options) => options.onToolCallChunk?.(toolCalls('failing_mcp_tool')),
+			(options) => options.onChunk?.('The tool failed.')
+		);
+		const { callbacks, named } = recorder();
+
+		await runFlow(callbacks);
+
+		expect(requests[1][2]).toMatchObject({
+			content: 'Permission denied by MCP server.',
+			role: 'tool'
+		});
+		expect(named('onFlowComplete')[0][1]).toMatchObject({
+			agentic: { toolCalls: [{ name: 'failing_mcp_tool', success: false }] }
+		});
+	});

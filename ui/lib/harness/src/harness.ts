@@ -393,6 +393,24 @@ async function* run(
         role: "tool",
         tool_call_id: toolCall.id,
       });
+
+      // A host-routed Agent Runtime result is already the final, structured
+      // outcome. Do not ask the language model to paraphrase it or invent a
+      // success after a failed/no-action execution.
+      if (result.terminal) {
+        content = result.finalContent ?? result.content;
+        totals.perTurn.push(stats);
+
+        const timings = runTimings();
+
+        yield lastMessage();
+
+        if (timings) yield { timings, type: "turn_end" };
+
+        yield done("complete");
+
+        return;
+      }
     }
 
     if (stats.toolCalls.length > 0) {

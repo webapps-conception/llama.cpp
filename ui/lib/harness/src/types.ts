@@ -61,6 +61,10 @@ export interface ToolResult {
   /** Media the model reads after the text, e.g. an image the tool produced. */
   parts?: ContentPart[];
   isError?: boolean;
+  /** Stop the model loop after this result; the host has produced the authoritative final response. */
+  terminal?: boolean;
+  /** Assistant-visible final response for a terminal host-routed task. */
+  finalContent?: string;
   /** Set it when the tool times itself, e.g. to leave out a wait for approval. Default: the time execute took. */
   durationMs?: number;
   /** App data the loop does not read. It comes back on the tool_result event. */

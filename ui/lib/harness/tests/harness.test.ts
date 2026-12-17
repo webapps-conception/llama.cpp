@@ -462,3 +462,31 @@ describe("createHarness", () => {
     expect(last(events)).toEqual({ reason: "complete", timings: { predicted_n: 3 }, type: "done" });
   });
 });
+
+
+  it("ends a terminal host-routed task without another model request", async () => {
+    const call: ToolCall = {
+      function: { arguments: JSON.stringify({ task: "Read README.md" }), name: "agent_runtime_run_task" },
+      id: "route_1",
+      type: "function",
+    };
+    const { client, requests } = scriptedClient([]);
+    const events = await collect(client, [
+      tool("agent_runtime_run_task", async () => ({
+        content: "Agent Runtime status: NO_ACTION",
+        finalContent: "Task not executed; no verified result.",
+        isError: true,
+        terminal: true,
+      })),
+    ], { initialToolCalls: [call] });
+
+    expect(requests).toHaveLength(0);
+    expect(results(events).map((event) => event.result.content)).toEqual([
+      "Agent Runtime status: NO_ACTION",
+    ]);
+    expect(events.filter((event) => event.type === "message").at(-1)).toMatchObject({
+      content: "Task not executed; no verified result.",
+      final: true,
+    });
+    expect(last(events)).toMatchObject({ reason: "complete" });
+  });
