@@ -132,6 +132,7 @@ async function* run(
     let turnTimings: LlmTimings | undefined;
 
     const stats: TurnStats = { llm: emptyTotals(), toolCalls: [], toolsMs: 0, turn: turn + 1 };
+    let repeatedInitialToolCall = false;
     // the turn's message when the run ends after it: what streamed so far, with the run's timings
     const lastMessage = (toolCalls?: ToolCall[]): HarnessEvent => ({
       content,
@@ -282,7 +283,7 @@ async function* run(
       const startedAt = Date.now();
 
       let result: ToolResult;
-      const repeatedInitialToolCall = consumedInitialToolNames.has(toolCall.function.name);
+      repeatedInitialToolCall = consumedInitialToolNames.has(toolCall.function.name);
 
       if (repeatedInitialToolCall) {
         result = {
