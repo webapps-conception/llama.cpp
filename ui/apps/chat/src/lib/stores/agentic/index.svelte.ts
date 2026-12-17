@@ -216,7 +216,9 @@ function formatAgentRuntimeResult(result: ToolExecutionResult): AgentRuntimeTool
 				item.tool.trim().length > 0 &&
 				typeof item.result === 'string' &&
 				item.result.length > 0 &&
-				!item.result.startsWith('Error:')
+				!item.result.trimStart().startsWith('Error:') &&
+				!item.result.trimStart().startsWith('[OMITTED:') &&
+				!item.result.includes('[TRUNCATED BY AGENT RUNTIME]')
 		);
 
 	if (!allowedStatuses.has(status)) {
@@ -227,6 +229,7 @@ function formatAgentRuntimeResult(result: ToolExecutionResult): AgentRuntimeTool
 		status === 'COMPLETED' &&
 		(result.isError ||
 			typeof payload.task_id !== 'string' ||
+			payload.task_id.trim().length === 0 ||
 			!Number.isInteger(turns) ||
 			turns < 2 ||
 			!Number.isInteger(toolCalls) ||
