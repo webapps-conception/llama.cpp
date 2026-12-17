@@ -283,11 +283,15 @@ async function* run(
       const startedAt = Date.now();
 
       let result: ToolResult;
-      repeatedInitialToolCall ||= consumedInitialToolNames.has(toolCall.function.name);
+      const isRepeatedInitialToolCall = consumedInitialToolNames.has(toolCall.function.name);
+
+      if (isRepeatedInitialToolCall) repeatedInitialToolCall = true;
 
       if (repeatedInitialToolCall) {
         result = {
-          content: `Error: Tool ${toolCall.function.name} was already executed as an initial routed action and cannot be called again in this run.`,
+          content: isRepeatedInitialToolCall
+            ? `Error: Tool ${toolCall.function.name} was already executed as an initial routed action and cannot be called again in this run.`
+            : `Error: Tool ${toolCall.function.name} was not executed because the initial routed tool was requested again.`,
           isError: true,
         };
       } else if (!tool) {
