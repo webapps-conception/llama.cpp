@@ -71,6 +71,7 @@ async function* run(
   const definitions = tools.map((tool) => tool.definition);
   const toolsByName = new Map(tools.map((tool) => [tool.definition.function.name, tool]));
   const initialToolNames = new Set(options.initialToolCalls?.map((call) => call.function.name));
+  const hasInitialAgentRuntimeRoute = initialToolNames.has("agent_runtime_run_task");
   const consumedInitialToolNames = new Set<string>();
   const totals: RunTimings = {
     llm: emptyTotals(),
@@ -154,7 +155,7 @@ async function* run(
         const stream = client.stream({
           messages: history,
           signal,
-          tools: initialToolCallsCompleted
+          tools: hasInitialAgentRuntimeRoute && initialToolCallsCompleted
             ? []
             : definitions.length > 0
               ? definitions.filter((definition) => !consumedInitialToolNames.has(definition.function.name))
@@ -288,7 +289,7 @@ async function* run(
 
       let result: ToolResult;
       const isRepeatedInitialToolCall = consumedInitialToolNames.has(toolCall.function.name);
-      const isToolCallAfterInitialRoute = initialToolCallsCompleted;
+      const isToolCallAfterInitialRoute = hasInitialAgentRuntimeRoute && initialToolCallsCompleted;
 
       if (isRepeatedInitialToolCall || isToolCallAfterInitialRoute) rejectedToolCallAfterInitialRoute = true;
 
@@ -400,7 +401,7 @@ async function* run(
       if (timings) yield { timings, type: "turn_end" };
     }
 
-    if (isInitialToolCallTurn) initialToolCallsCompleted = true;
+    if (isInitialToolCallTurn && hasInitialAgentRuntimeRoute) initialToolCallsCompleted = true;
 
     if (rejectedToolCallAfterInitialRoute) {
       content = "A tool was requested after the initial routed action had already run. Stopping to avoid additional side effects.";
