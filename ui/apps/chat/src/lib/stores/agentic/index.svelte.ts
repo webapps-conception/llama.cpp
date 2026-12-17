@@ -189,20 +189,45 @@ function formatAgentRuntimeResult(result: ToolExecutionResult): AgentRuntimeTool
 	}
 
 	let status = typeof payload.status === 'string' ? payload.status : 'INVALID_RESPONSE';
+	const allowedStatuses = new Set([
+		'COMPLETED',
+		'NO_ACTION',
+		'BLOCKED',
+		'FAILED',
+		'REJECTED',
+		'TIMED_OUT',
+		'MODEL_TIMEOUT'
+	]);
 	let summary =
 		typeof payload.summary === 'string' && payload.summary.trim()
 			? payload.summary
 			: 'Agent Runtime returned no usable summary.';
 	const reason = typeof payload.reason === 'string' ? payload.reason : undefined;
 	const toolCalls = typeof payload.tool_calls === 'number' ? payload.tool_calls : -1;
+	const turns = typeof payload.turns === 'number' ? payload.turns : -1;
 	const toolResults = Array.isArray(payload.tool_results) ? payload.tool_results : [];
+	const hasEvidence = toolResults.some(
+		(item) => isRecord(item) && typeof item.tool === 'string' && typeof item.result === 'string'
+	);
+
+	if (!allowedStatuses.has(status)) {
+		status = 'INVALID_RESPONSE';
+		summary = 'Agent Runtime returned an unknown status. No task result can be trusted.';
+	}
 
 	if (
 		status === 'COMPLETED' &&
-		(result.isError || !Number.isInteger(toolCalls) || toolCalls < 1 || toolResults.length < 1)
+		(result.isError ||
+			typeof payload.task_id !== 'string' ||
+			!Number.isInteger(turns) ||
+			turns < 2 ||
+			!Number.isInteger(toolCalls) ||
+			toolCalls < 1 ||
+			!hasEvidence ||
+			payload.completion_basis !== 'model_final_after_tool_results')
 	) {
 		status = 'FAILED';
-		summary = 'The runtime reported completion without a successful, verifiable tool result.';
+		summary = 'The runtime reported completion without a successful, verifiable tool result and completion record.';
 	}
 
 	const evidence = toolResults.map((item, index) => {

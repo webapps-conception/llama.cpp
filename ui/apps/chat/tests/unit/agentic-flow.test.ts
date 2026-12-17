@@ -476,6 +476,7 @@ describe('agentic flow', () => {
 			messages: USER_MESSAGES,
 			initialToolCall: {
 				id: 'route_1',
+				type: 'function',
 				function: {
 					name: 'agent_runtime_run_task',
 					arguments: JSON.stringify({ task: 'Read README.md' })
@@ -518,4 +519,47 @@ describe('agentic flow', () => {
 		expect(named('onFlowComplete')[0][1]).toMatchObject({
 			agentic: { toolCalls: [{ name: 'failing_mcp_tool', success: false }] }
 		});
+	});
+
+
+	it('rejects a COMPLETED Agent Runtime response without verifiable evidence', async () => {
+		mockTools(ToolSource.MCP, 'agent_runtime_run_task');
+		vi.spyOn(mcpStore, 'hasEnabledServers').mockReturnValue(true);
+		vi.spyOn(mcpStore, 'executeTool').mockResolvedValue({
+			content: JSON.stringify({
+				task_id: 'task-2',
+				status: 'COMPLETED',
+				turns: 2,
+				tool_calls: 1,
+				summary: 'The README says this project is a calculator.',
+				tool_results: [],
+				reason: null,
+				completion_basis: 'model_final_after_tool_results'
+			}),
+			isError: false
+		});
+		const send = vi.spyOn(ChatService, 'sendMessage');
+		const { callbacks, named } = recorder();
+
+		await agenticStore.runAgenticFlow({
+			callbacks,
+			conversationId: CONV_ID,
+			messages: USER_MESSAGES,
+			initialToolCall: {
+				id: 'route_2',
+				type: 'function',
+				function: {
+					name: 'agent_runtime_run_task',
+					arguments: JSON.stringify({ task: 'Read README.md' })
+				}
+			}
+		});
+
+		expect(send).not.toHaveBeenCalled();
+		expect(named('onAssistantTurnComplete').at(-1)?.[1]).toContain(
+			'Tâche non exécutée ou non vérifiée — Agent Runtime : FAILED'
+		);
+		expect(named('onAssistantTurnComplete').at(-1)?.[1]).not.toContain(
+			'calculator'
+		);
 	});

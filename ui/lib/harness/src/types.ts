@@ -56,7 +56,7 @@ export interface ToolContext {
 }
 
 export interface ToolResult {
-  /** Text the model reads. */
+  /** Tool output; a terminal host-handled result is shown directly without another model turn. */
   content: string;
   /** Media the model reads after the text, e.g. an image the tool produced. */
   parts?: ContentPart[];
