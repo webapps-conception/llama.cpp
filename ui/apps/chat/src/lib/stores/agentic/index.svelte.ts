@@ -174,11 +174,14 @@ function formatAgentRuntimeResult(result: ToolExecutionResult): AgentRuntimeTool
 
 	try {
 		const parsed: unknown = JSON.parse(result.content);
+
 		if (!isRecord(parsed)) throw new Error('not an object');
+
 		payload = parsed;
 	} catch {
 		const message =
 			'Agent Runtime failure: invalid or missing structured response. No task result can be trusted.';
+
 		return {
 			content: message,
 			finalContent: message,
@@ -188,6 +191,7 @@ function formatAgentRuntimeResult(result: ToolExecutionResult): AgentRuntimeTool
 	}
 
 	let status = typeof payload.status === 'string' ? payload.status : 'INVALID_RESPONSE';
+
 	const allowedStatuses = new Set([
 		'COMPLETED',
 		'NO_ACTION',
@@ -234,7 +238,9 @@ function formatAgentRuntimeResult(result: ToolExecutionResult): AgentRuntimeTool
 
 	const evidence = toolResults.map((item, index) => {
 		if (!isRecord(item)) return `### Tool result ${index + 1}\nMalformed tool-result record.`;
+
 		const name = typeof item.tool === 'string' ? item.tool : `Tool ${index + 1}`;
+
 		const value =
 			typeof item.result === 'string'
 				? item.result
@@ -954,8 +960,8 @@ class AgenticStore {
 							isError: true,
 							...(toolName === AGENT_RUNTIME_TOOL
 								? {
-										terminal: true,
-										finalContent: 'Agent Runtime execution was denied. No task was executed.'
+										finalContent: 'Agent Runtime execution was denied. No task was executed.',
+										terminal: true
 									}
 								: {})
 						}
@@ -974,8 +980,8 @@ class AgenticStore {
 				isError: true,
 				...(toolName === AGENT_RUNTIME_TOOL
 					? {
-							terminal: true,
-							finalContent: `Agent Runtime execution failed: ${error instanceof Error ? error.message : String(error)}. No verified task result is available.`
+							finalContent: `Agent Runtime execution failed: ${error instanceof Error ? error.message : String(error)}. No verified task result is available.`,
+							terminal: true
 						}
 					: {})
 			};
@@ -991,8 +997,8 @@ class AgenticStore {
 			details: attachments,
 			durationMs,
 			isError: execution.isError,
-			terminal: execution.terminal,
 			finalContent: execution.finalContent,
+			terminal: execution.terminal,
 			parts: await toolResultMediaParts(
 				attachments,
 				{
