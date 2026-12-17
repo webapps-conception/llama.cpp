@@ -520,6 +520,60 @@ describe('agentic flow', () => {
 		});
 	});
 
+
+	it('shows raw Agent Runtime evidence without displaying its generated summary', async () => {
+		mockTools(ToolSource.MCP, 'agent_runtime_run_task');
+		vi.spyOn(mcpStore, 'hasEnabledServers').mockReturnValue(true);
+		const rawResult = JSON.stringify({
+			path: 'README.md',
+			sha256: 'a'.repeat(64),
+			size_bytes: 42,
+			total_lines: 2,
+			start_line: 1,
+			end_line: 2,
+			content: '# Actual README\\nFirst actual line'
+		});
+		const generatedSummary = 'The README says this project is a calculator.';
+		vi.spyOn(mcpStore, 'executeTool').mockResolvedValue({
+			content: JSON.stringify({
+				task_id: 'task-3',
+				status: 'COMPLETED',
+				turns: 2,
+				tool_calls: 1,
+				summary: generatedSummary,
+				tool_results: [{ tool: 'repository_read_file', result: rawResult }],
+				reason: null,
+				completion_basis: 'model_final_after_tool_results'
+			}),
+			isError: false
+		});
+		const send = vi.spyOn(ChatService, 'sendMessage');
+		const { callbacks, named } = recorder();
+
+		await agenticStore.runAgenticFlow({
+			callbacks,
+			conversationId: CONV_ID,
+			messages: USER_MESSAGES,
+			initialToolCall: {
+				id: 'route_3',
+				type: ToolCallType.FUNCTION,
+				function: {
+					name: 'agent_runtime_run_task',
+					arguments: JSON.stringify({ task: 'Read README.md' })
+				}
+			}
+		});
+
+		expect(send).not.toHaveBeenCalled();
+		const toolReport = named('createToolResultMessage').at(-1)?.[2] as string;
+		const finalResponse = named('onAssistantTurnComplete').at(-1)?.[1] as string;
+		expect(toolReport).toContain(rawResult);
+		expect(toolReport).not.toContain(generatedSummary);
+		expect(finalResponse).toContain('Agent Runtime a exécuté 1 appel');
+		expect(finalResponse).toContain('synthèse du modèle est masquée');
+		expect(finalResponse).not.toContain(generatedSummary);
+	});
+
 	it('rejects a COMPLETED Agent Runtime response without verifiable evidence', async () => {
 		mockTools(ToolSource.MCP, 'agent_runtime_run_task');
 		vi.spyOn(mcpStore, 'hasEnabledServers').mockReturnValue(true);

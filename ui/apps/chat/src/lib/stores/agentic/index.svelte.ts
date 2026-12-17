@@ -197,21 +197,25 @@ function formatAgentRuntimeResult(result: ToolExecutionResult): AgentRuntimeTool
 		'TIMED_OUT',
 		'MODEL_TIMEOUT'
 	]);
-	let summary =
-		typeof payload.summary === 'string' && payload.summary.trim()
-			? payload.summary
-			: 'Agent Runtime returned no usable summary.';
 	const reason = typeof payload.reason === 'string' ? payload.reason : undefined;
 	const toolCalls = typeof payload.tool_calls === 'number' ? payload.tool_calls : -1;
 	const turns = typeof payload.turns === 'number' ? payload.turns : -1;
 	const toolResults = Array.isArray(payload.tool_results) ? payload.tool_results : [];
-	const hasEvidence = toolResults.some(
-		(item) => isRecord(item) && typeof item.tool === 'string' && typeof item.result === 'string'
-	);
+	const hasCompleteEvidence =
+		toolResults.length === toolCalls &&
+		toolResults.length > 0 &&
+		toolResults.every(
+			(item) =>
+				isRecord(item) &&
+				typeof item.tool === 'string' &&
+				item.tool.trim().length > 0 &&
+				typeof item.result === 'string' &&
+				item.result.length > 0 &&
+				!item.result.startsWith('Error:')
+		);
 
 	if (!allowedStatuses.has(status)) {
 		status = 'INVALID_RESPONSE';
-		summary = 'Agent Runtime returned an unknown status. No task result can be trusted.';
 	}
 
 	if (
@@ -222,11 +226,10 @@ function formatAgentRuntimeResult(result: ToolExecutionResult): AgentRuntimeTool
 			turns < 2 ||
 			!Number.isInteger(toolCalls) ||
 			toolCalls < 1 ||
-			!hasEvidence ||
+			!hasCompleteEvidence ||
 			payload.completion_basis !== 'model_final_after_tool_results')
 	) {
 		status = 'FAILED';
-		summary = 'The runtime reported completion without a successful, verifiable tool result and completion record.';
 	}
 
 	const evidence = toolResults.map((item, index) => {
@@ -241,7 +244,6 @@ function formatAgentRuntimeResult(result: ToolExecutionResult): AgentRuntimeTool
 
 	const report = [
 		`Agent Runtime status: ${status}`,
-		`Model summary (not independently verified): ${summary}`,
 		`Tool calls: ${toolCalls}`,
 		'Raw tool evidence:',
 		...(evidence.length > 0 ? evidence : ['No tool result was recorded.'])
@@ -249,8 +251,8 @@ function formatAgentRuntimeResult(result: ToolExecutionResult): AgentRuntimeTool
 
 	const finalContent =
 		status === 'COMPLETED'
-			? `Tâche exécutée par Agent Runtime. La synthèse ci-dessous est produite par le modèle et n’est pas vérifiée automatiquement.\n\n${summary}\n\nLes sorties brutes des outils sont affichées dans le résultat MCP ci-dessus.`
-			: `Tâche non exécutée ou non vérifiée — Agent Runtime : ${status}${reason ? ` (${reason})` : ''}.\n\n${summary}\n\nAucun résultat n'est présenté comme vérifié.`;
+			? `Agent Runtime a exécuté ${toolCalls} appel(s) d’outil. La synthèse du modèle est masquée car son exactitude n’est pas vérifiée automatiquement. Consulte les résultats bruts des outils ci-dessus.`
+			: `Tâche non exécutée ou non vérifiée — Agent Runtime : ${status}${reason ? ` (${reason})` : ''}.\n\nAucun résultat n'est présenté comme vérifié.`;
 
 	return {
 		content: report,
