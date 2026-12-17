@@ -242,7 +242,7 @@ function formatAgentRuntimeResult(result: ToolExecutionResult): AgentRuntimeTool
 
 	const report = [
 		`Agent Runtime status: ${status}`,
-		`Summary: ${summary}`,
+		`Model summary (not independently verified): ${summary}`,
 		`Tool calls: ${toolCalls}`,
 		'Raw tool evidence:',
 		...(evidence.length > 0 ? evidence : ['No tool result was recorded.'])
@@ -250,7 +250,7 @@ function formatAgentRuntimeResult(result: ToolExecutionResult): AgentRuntimeTool
 
 	const finalContent =
 		status === 'COMPLETED'
-			? `Tâche exécutée par Agent Runtime.\n\n${summary}\n\nLes sorties brutes des outils sont affichées dans le résultat MCP ci-dessus.`
+			? `Tâche exécutée par Agent Runtime. La synthèse ci-dessous est produite par le modèle et n’est pas vérifiée automatiquement.\n\n${summary}\n\nLes sorties brutes des outils sont affichées dans le résultat MCP ci-dessus.`
 			: `Tâche non exécutée ou non vérifiée — Agent Runtime : ${status}${reason ? ` (${reason})` : ''}.\n\n${summary}\n\nAucun résultat n'est présenté comme vérifié.`;
 
 	return {
