@@ -244,21 +244,16 @@ function formatAgentRuntimeResult(result: ToolExecutionResult): AgentRuntimeTool
 		if (!isRecord(item)) return `### Tool result ${index + 1}\nMalformed tool-result record.`;
 
 		const name = typeof item.tool === 'string' ? item.tool : `Tool ${index + 1}`;
+		const value = typeof item.result === 'string' ? item.result : JSON.stringify(item.result ?? null);
 
-		const value =
-			typeof item.result === 'string'
-				? item.result
-				: JSON.stringify(item.result ?? null);
 		return `### ${name}\n${value}`;
 	});
-
 	const report = [
 		`Agent Runtime status: ${status}`,
 		`Tool calls: ${toolCalls}`,
 		'Raw tool evidence:',
 		...(evidence.length > 0 ? evidence : ['No tool result was recorded.'])
 	].join('\n\n');
-
 	const finalContent =
 		status === 'COMPLETED'
 			? `Agent Runtime a exécuté ${toolCalls} appel(s) d’outil. La synthèse du modèle est masquée car son exactitude n’est pas vérifiée automatiquement. Consulte les résultats bruts des outils ci-dessus.`
@@ -1000,9 +995,8 @@ class AgenticStore {
 			content: cleanedResult,
 			details: attachments,
 			durationMs,
-			isError: execution.isError,
 			finalContent: execution.finalContent,
-			terminal: execution.terminal,
+			isError: execution.isError,
 			parts: await toolResultMediaParts(
 				attachments,
 				{
@@ -1010,7 +1004,8 @@ class AgenticStore {
 					vision: modelsStore.props.modelSupportsVision(effectiveModel)
 				},
 				settingsStore.getConfig(SETTINGS_KEYS.MAX_IMAGE_RESOLUTION)
-			)
+			),
+			terminal: execution.terminal
 		};
 	}
 

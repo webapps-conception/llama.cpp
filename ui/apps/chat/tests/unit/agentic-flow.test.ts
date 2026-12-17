@@ -468,7 +468,6 @@ describe('agentic flow', () => {
 		});
 		const send = vi.spyOn(ChatService, 'sendMessage');
 		const { callbacks, named } = recorder();
-
 		const result = await agenticStore.runAgenticFlow({
 			callbacks,
 			conversationId: CONV_ID,
@@ -491,9 +490,7 @@ describe('agentic flow', () => {
 		expect(named('onAssistantTurnComplete').at(-1)?.[1]).toContain(
 			'Tâche non exécutée ou non vérifiée'
 		);
-		expect(named('onAssistantTurnComplete').at(-1)?.[1]).toContain(
-			'NO_STRUCTURED_TOOL_CALL'
-		);
+		expect(named('onAssistantTurnComplete').at(-1)?.[1]).toContain('NO_STRUCTURED_TOOL_CALL');
 	});
 
 	it('preserves MCP server isError instead of marking every MCP call successful', async () => {
@@ -533,6 +530,7 @@ describe('agentic flow', () => {
 			total_lines: 2
 		});
 		const generatedSummary = 'The README says this project is a calculator.';
+
 		vi.spyOn(mcpStore, 'executeTool').mockResolvedValue({
 			content: JSON.stringify({
 				completion_basis: 'model_final_after_tool_results',
