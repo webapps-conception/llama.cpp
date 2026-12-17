@@ -473,14 +473,14 @@ describe('agentic flow', () => {
 			callbacks,
 			conversationId: CONV_ID,
 			initialToolCall: {
-				
 				function: {
 					arguments: JSON.stringify({ task: 'Read README.md' }),
 					name: 'agent_runtime_run_task'
 				},
 				id: 'route_1',
 				type: ToolCallType.FUNCTION
-			}
+			},
+			messages: USER_MESSAGES
 		});
 
 		expect(result).toEqual({ handled: true });
@@ -553,14 +553,14 @@ describe('agentic flow', () => {
 			callbacks,
 			conversationId: CONV_ID,
 			initialToolCall: {
-				
 				function: {
 					arguments: JSON.stringify({ task: 'Read README.md' }),
 					name: 'agent_runtime_run_task'
 				},
 				id: 'route_3',
 				type: ToolCallType.FUNCTION
-			}
+			},
+			messages: USER_MESSAGES
 		});
 
 		expect(send).not.toHaveBeenCalled();
@@ -596,14 +596,14 @@ describe('agentic flow', () => {
 			callbacks,
 			conversationId: CONV_ID,
 			initialToolCall: {
-				
 				function: {
 					arguments: JSON.stringify({ task: 'Read README.md' }),
 					name: 'agent_runtime_run_task'
 				},
 				id: 'route_2',
 				type: ToolCallType.FUNCTION
-			}
+			},
+			messages: USER_MESSAGES
 		});
 
 		expect(send).not.toHaveBeenCalled();
