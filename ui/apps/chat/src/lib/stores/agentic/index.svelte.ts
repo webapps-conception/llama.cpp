@@ -947,17 +947,17 @@ class AgenticStore {
 		try {
 			execution =
 				permission === ToolPermissionDecision.DENY
-				? {
-						content: 'Tool execution was denied by the user.',
-						isError: true,
-						...(toolName === AGENT_RUNTIME_TOOL
-							? {
-									terminal: true,
-									finalContent: 'Agent Runtime execution was denied. No task was executed.'
-								}
-							: {})
-					}
-				: await this.dispatchTool({
+					? {
+							content: 'Tool execution was denied by the user.',
+							isError: true,
+							...(toolName === AGENT_RUNTIME_TOOL
+								? {
+										terminal: true,
+										finalContent: 'Agent Runtime execution was denied. No task was executed.'
+									}
+								: {})
+						}
+					: await this.dispatchTool({
 							callbacks,
 							context,
 							conversationId,
