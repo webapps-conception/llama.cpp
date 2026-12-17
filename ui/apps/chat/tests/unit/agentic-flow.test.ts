@@ -455,14 +455,14 @@ describe('agentic flow', () => {
 		vi.spyOn(mcpStore, 'hasEnabledServers').mockReturnValue(true);
 		vi.spyOn(mcpStore, 'executeTool').mockResolvedValue({
 			content: JSON.stringify({
-				task_id: 'task-1',
-				status: 'NO_ACTION',
-				turns: 1,
-				tool_calls: 0,
-				summary: 'Aucun outil n’a été exécuté. Aucun résultat ne peut être confirmé.',
-				tool_results: [],
+				completion_basis: 'runtime_terminal_condition',
 				reason: 'NO_STRUCTURED_TOOL_CALL',
-				completion_basis: 'runtime_terminal_condition'
+				status: 'NO_ACTION',
+				summary: 'Aucun outil n’a été exécuté. Aucun résultat ne peut être confirmé.',
+				task_id: 'task-1',
+				tool_calls: 0,
+				tool_results: [],
+				turns: 1
 			}),
 			isError: false
 		});
@@ -472,14 +472,14 @@ describe('agentic flow', () => {
 		const result = await agenticStore.runAgenticFlow({
 			callbacks,
 			conversationId: CONV_ID,
-			messages: USER_MESSAGES,
 			initialToolCall: {
-				id: 'route_1',
-				type: ToolCallType.FUNCTION,
+				
 				function: {
-					name: 'agent_runtime_run_task',
-					arguments: JSON.stringify({ task: 'Read README.md' })
-				}
+					arguments: JSON.stringify({ task: 'Read README.md' }),
+					name: 'agent_runtime_run_task'
+				},
+				id: 'route_1',
+				type: ToolCallType.FUNCTION
 			}
 		});
 
@@ -524,25 +524,25 @@ describe('agentic flow', () => {
 		mockTools(ToolSource.MCP, 'agent_runtime_run_task');
 		vi.spyOn(mcpStore, 'hasEnabledServers').mockReturnValue(true);
 		const rawResult = JSON.stringify({
+			content: '# Actual README\\nFirst actual line',
+			end_line: 2,
 			path: 'README.md',
 			sha256: 'a'.repeat(64),
 			size_bytes: 42,
-			total_lines: 2,
 			start_line: 1,
-			end_line: 2,
-			content: '# Actual README\\nFirst actual line'
+			total_lines: 2
 		});
 		const generatedSummary = 'The README says this project is a calculator.';
 		vi.spyOn(mcpStore, 'executeTool').mockResolvedValue({
 			content: JSON.stringify({
-				task_id: 'task-3',
-				status: 'COMPLETED',
-				turns: 2,
-				tool_calls: 1,
-				summary: generatedSummary,
-				tool_results: [{ tool: 'repository_read_file', result: rawResult }],
+				completion_basis: 'model_final_after_tool_results',
 				reason: null,
-				completion_basis: 'model_final_after_tool_results'
+				status: 'COMPLETED',
+				summary: generatedSummary,
+				task_id: 'task-3',
+				tool_calls: 1,
+				tool_results: [{ result: rawResult, tool: 'repository_read_file' }],
+				turns: 2
 			}),
 			isError: false
 		});
@@ -552,14 +552,14 @@ describe('agentic flow', () => {
 		await agenticStore.runAgenticFlow({
 			callbacks,
 			conversationId: CONV_ID,
-			messages: USER_MESSAGES,
 			initialToolCall: {
-				id: 'route_3',
-				type: ToolCallType.FUNCTION,
+				
 				function: {
-					name: 'agent_runtime_run_task',
-					arguments: JSON.stringify({ task: 'Read README.md' })
-				}
+					arguments: JSON.stringify({ task: 'Read README.md' }),
+					name: 'agent_runtime_run_task'
+				},
+				id: 'route_3',
+				type: ToolCallType.FUNCTION
 			}
 		});
 
@@ -578,14 +578,14 @@ describe('agentic flow', () => {
 		vi.spyOn(mcpStore, 'hasEnabledServers').mockReturnValue(true);
 		vi.spyOn(mcpStore, 'executeTool').mockResolvedValue({
 			content: JSON.stringify({
-				task_id: 'task-2',
-				status: 'COMPLETED',
-				turns: 2,
-				tool_calls: 1,
-				summary: 'The README says this project is a calculator.',
-				tool_results: [],
+				completion_basis: 'model_final_after_tool_results',
 				reason: null,
-				completion_basis: 'model_final_after_tool_results'
+				status: 'COMPLETED',
+				summary: 'The README says this project is a calculator.',
+				task_id: 'task-2',
+				tool_calls: 1,
+				tool_results: [],
+				turns: 2
 			}),
 			isError: false
 		});
@@ -595,14 +595,14 @@ describe('agentic flow', () => {
 		await agenticStore.runAgenticFlow({
 			callbacks,
 			conversationId: CONV_ID,
-			messages: USER_MESSAGES,
 			initialToolCall: {
-				id: 'route_2',
-				type: ToolCallType.FUNCTION,
+				
 				function: {
-					name: 'agent_runtime_run_task',
-					arguments: JSON.stringify({ task: 'Read README.md' })
-				}
+					arguments: JSON.stringify({ task: 'Read README.md' }),
+					name: 'agent_runtime_run_task'
+				},
+				id: 'route_2',
+				type: ToolCallType.FUNCTION
 			}
 		});
 
