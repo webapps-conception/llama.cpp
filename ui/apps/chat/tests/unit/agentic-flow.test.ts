@@ -449,8 +449,6 @@ describe('agentic flow', () => {
 		expect(names().slice(-1)).toEqual(['onFlowComplete']);
 		expect(requests).toHaveLength(1);
 	});
-});
-
 
 	it('returns Agent Runtime failure directly without asking the model to paraphrase it', async () => {
 		mockTools(ToolSource.MCP, 'agent_runtime_run_task');
@@ -522,7 +520,6 @@ describe('agentic flow', () => {
 		});
 	});
 
-
 	it('rejects a COMPLETED Agent Runtime response without verifiable evidence', async () => {
 		mockTools(ToolSource.MCP, 'agent_runtime_run_task');
 		vi.spyOn(mcpStore, 'hasEnabledServers').mockReturnValue(true);
@@ -564,3 +561,4 @@ describe('agentic flow', () => {
 			'calculator'
 		);
 	});
+});

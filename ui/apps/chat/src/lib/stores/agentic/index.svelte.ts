@@ -153,7 +153,6 @@ function withTotalTime<T extends ChatMessageTimings | undefined>(timings: T, sta
 	return { ...timings, agentic: { ...timings.agentic, totalMs: Date.now() - startedAt } };
 }
 
-
 const AGENT_RUNTIME_TOOL = 'agent_runtime_run_task';
 
 type AgentRuntimeToolExecution = ToolExecutionResult & {
@@ -948,17 +947,17 @@ class AgenticStore {
 		try {
 			execution =
 				permission === ToolPermissionDecision.DENY
-					? {
-							content: 'Tool execution was denied by the user.',
-							isError: true,
-							...(toolName === AGENT_RUNTIME_TOOL
-								? {
+				? {
+						content: 'Tool execution was denied by the user.',
+						isError: true,
+						...(toolName === AGENT_RUNTIME_TOOL
+							? {
 									terminal: true,
 									finalContent: 'Agent Runtime execution was denied. No task was executed.'
 								}
-								: {})
-						  }
-					: await this.dispatchTool({
+							: {})
+					}
+				: await this.dispatchTool({
 							callbacks,
 							context,
 							conversationId,
@@ -973,9 +972,9 @@ class AgenticStore {
 				isError: true,
 				...(toolName === AGENT_RUNTIME_TOOL
 					? {
-						terminal: true,
-						finalContent: `Agent Runtime execution failed: ${error instanceof Error ? error.message : String(error)}. No verified task result is available.`
-					}
+							terminal: true,
+							finalContent: `Agent Runtime execution failed: ${error instanceof Error ? error.message : String(error)}. No verified task result is available.`
+						}
 					: {})
 			};
 		} finally {
