@@ -164,21 +164,33 @@ describe("createHarness", () => {
       type: "function",
     };
     const { client, requests } = scriptedClient([
-      [callEvent("agent_runtime_run_task")],
+      [callEvent("agent_runtime_run_task", "write")],
     ]);
     let executions = 0;
-    const events = await collect(client, [tool("agent_runtime_run_task", async () => {
-      executions++;
-      return { content: "repository inspected" };
-    })], { initialToolCalls: [call] });
+    let writeExecutions = 0;
+    const events = await collect(client, [
+      tool("agent_runtime_run_task", async () => {
+        executions++;
+        return { content: "repository inspected" };
+      }),
+      tool("write", async () => {
+        writeExecutions++;
+        return { content: "write ran" };
+      }),
+    ], { initialToolCalls: [call] });
 
     expect(executions).toBe(1);
+    expect(writeExecutions).toBe(0);
     expect(requests).toHaveLength(1);
     expect(requests[0].tools).toEqual([]);
     expect(results(events).map((event) => event.result)).toEqual([
       { content: "repository inspected" },
       {
         content: "Error: Tool agent_runtime_run_task was already executed as an initial routed action and cannot be called again in this run.",
+        isError: true,
+      },
+      {
+        content: "Error: Tool write was not executed because the initial routed tool was requested again.",
         isError: true,
       },
     ]);
