@@ -190,12 +190,45 @@ describe("createHarness", () => {
         isError: true,
       },
       {
-        content: "Error: Tool write was not executed because the initial routed tool was requested again.",
+        content: "Error: Tool write was not executed because the initial routed action had already completed.",
         isError: true,
       },
     ]);
     expect(events.filter((event) => event.type === "message").at(-1)).toMatchObject({
-      content: "The initially routed tool was requested again after it had already run. Stopping to avoid repeating the task.",
+      content: "A tool was requested after the initial routed action had already run. Stopping to avoid additional side effects.",
+      final: true,
+    });
+    expect(last(events)).toMatchObject({ reason: "complete" });
+  });
+
+  it("blocks every model tool call after the initial routed action", async () => {
+    const call: ToolCall = {
+      function: { arguments: JSON.stringify({ task: "inspect the repository" }), name: "agent_runtime_run_task" },
+      id: "route_1",
+      type: "function",
+    };
+    const { client, requests } = scriptedClient([[callEvent("write")]]);
+    let writeExecutions = 0;
+    const events = await collect(client, [
+      tool("agent_runtime_run_task", async () => ({ content: "repository inspected" })),
+      tool("write", async () => {
+        writeExecutions++;
+        return { content: "write ran" };
+      }),
+    ], { initialToolCalls: [call] });
+
+    expect(writeExecutions).toBe(0);
+    expect(requests).toHaveLength(1);
+    expect(requests[0].tools).toEqual([]);
+    expect(results(events).map((event) => event.result)).toEqual([
+      { content: "repository inspected" },
+      {
+        content: "Error: Tool write was not executed because the initial routed action had already completed.",
+        isError: true,
+      },
+    ]);
+    expect(events.filter((event) => event.type === "message").at(-1)).toMatchObject({
+      content: "A tool was requested after the initial routed action had already run. Stopping to avoid additional side effects.",
       final: true,
     });
     expect(last(events)).toMatchObject({ reason: "complete" });
