@@ -86,6 +86,7 @@ async function* run(
   let turn = 0;
   let initialToolCallsPending = (options.initialToolCalls?.length ?? 0) > 0;
   let initialToolCallsCompleted = false;
+  let allowToolsAfterTurnLimit = false;
 
   const runTimings = (): Timings | undefined => {
     if (totals.toolCallsCount === 0) return lastTimings;
@@ -116,6 +117,7 @@ async function* run(
       }
 
       turn = 0;
+      allowToolsAfterTurnLimit = true;
     }
 
     totals.turns = turn + 1;
@@ -155,7 +157,7 @@ async function* run(
         const stream = client.stream({
           messages: history,
           signal,
-          tools: hasInitialAgentRuntimeRoute && initialToolCallsCompleted
+          tools: hasInitialAgentRuntimeRoute && initialToolCallsCompleted && !allowToolsAfterTurnLimit
             ? []
             : definitions.length > 0
               ? definitions.filter((definition) => !consumedInitialToolNames.has(definition.function.name))
@@ -289,7 +291,7 @@ async function* run(
 
       let result: ToolResult;
       const isRepeatedInitialToolCall = consumedInitialToolNames.has(toolCall.function.name);
-      const isToolCallAfterInitialRoute = hasInitialAgentRuntimeRoute && initialToolCallsCompleted;
+      const isToolCallAfterInitialRoute = hasInitialAgentRuntimeRoute && initialToolCallsCompleted && !allowToolsAfterTurnLimit;
 
       if (isRepeatedInitialToolCall || isToolCallAfterInitialRoute) rejectedToolCallAfterInitialRoute = true;
 
