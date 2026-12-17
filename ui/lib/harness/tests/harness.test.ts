@@ -157,7 +157,7 @@ describe("createHarness", () => {
     expect(last(events)).toMatchObject({ reason: "complete" });
   });
 
-  it("hides and blocks an initial tool from subsequent model turns", async () => {
+  it("stops when the model repeats an initial routed tool", async () => {
     const call: ToolCall = {
       function: { arguments: JSON.stringify({ task: "inspect the repository" }), name: "agent_runtime_run_task" },
       id: "route_1",
@@ -165,7 +165,6 @@ describe("createHarness", () => {
     };
     const { client, requests } = scriptedClient([
       [callEvent("agent_runtime_run_task")],
-      [{ delta: "final report", type: "text" }],
     ]);
     let executions = 0;
     const events = await collect(client, [tool("agent_runtime_run_task", async () => {
@@ -174,8 +173,8 @@ describe("createHarness", () => {
     })], { initialToolCalls: [call] });
 
     expect(executions).toBe(1);
-    expect(requests).toHaveLength(2);
-    expect(requests[1].tools).toEqual([]);
+    expect(requests).toHaveLength(1);
+    expect(requests[0].tools).toEqual([]);
     expect(results(events).map((event) => event.result)).toEqual([
       { content: "repository inspected" },
       {
@@ -183,6 +182,10 @@ describe("createHarness", () => {
         isError: true,
       },
     ]);
+    expect(events.filter((event) => event.type === "message").at(-1)).toMatchObject({
+      content: "The initially routed tool was requested again after it had already run. Stopping to avoid repeating the task.",
+      final: true,
+    });
     expect(last(events)).toMatchObject({ reason: "complete" });
   });
 
