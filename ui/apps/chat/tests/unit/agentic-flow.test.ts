@@ -520,7 +520,6 @@ describe('agentic flow', () => {
 		});
 	});
 
-
 	it('shows raw Agent Runtime evidence without displaying its generated summary', async () => {
 		mockTools(ToolSource.MCP, 'agent_runtime_run_task');
 		vi.spyOn(mcpStore, 'hasEnabledServers').mockReturnValue(true);
