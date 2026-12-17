@@ -584,7 +584,9 @@ describe('agentic flow', () => {
 				summary: 'The README says this project is a calculator.',
 				task_id: 'task-2',
 				tool_calls: 1,
-				tool_results: [],
+				tool_results: [
+					{ result: '[OMITTED: tool result exceeded the limit]', tool: 'git_show_readonly' }
+				],
 				turns: 2
 			}),
 			isError: false
