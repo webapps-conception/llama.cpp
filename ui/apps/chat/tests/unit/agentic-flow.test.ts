@@ -450,9 +450,7 @@ describe('agentic flow', () => {
 		expect(requests).toHaveLength(1);
 	});
 
-	it(
-		'returns Agent Runtime failure directly without asking the model to paraphrase it',
-		async () => {
+	it('returns Agent Runtime failure without a second model turn', async () => {
 		mockTools(ToolSource.MCP, 'agent_runtime_run_task');
 		vi.spyOn(mcpStore, 'hasEnabledServers').mockReturnValue(true);
 		vi.spyOn(mcpStore, 'executeTool').mockResolvedValue({
@@ -496,8 +494,7 @@ describe('agentic flow', () => {
 		expect(named('onAssistantTurnComplete').at(-1)?.[1]).toContain(
 			'NO_STRUCTURED_TOOL_CALL'
 		);
-		}
-	);
+	});
 
 	it('preserves MCP server isError instead of marking every MCP call successful', async () => {
 		mockTools(ToolSource.MCP, 'failing_mcp_tool');
