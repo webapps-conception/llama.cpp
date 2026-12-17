@@ -84,6 +84,7 @@ async function* run(
   let lastTimings: LlmTimings | undefined;
   let turn = 0;
   let initialToolCallsPending = (options.initialToolCalls?.length ?? 0) > 0;
+  let initialToolCallsCompleted = false;
 
   const runTimings = (): Timings | undefined => {
     if (totals.toolCallsCount === 0) return lastTimings;
@@ -132,7 +133,8 @@ async function* run(
     let turnTimings: LlmTimings | undefined;
 
     const stats: TurnStats = { llm: emptyTotals(), toolCalls: [], toolsMs: 0, turn: turn + 1 };
-    let repeatedInitialToolCall = false;
+    let rejectedToolCallAfterInitialRoute = false;
+    const isInitialToolCallTurn = initialToolCallsPending;
     // the turn's message when the run ends after it: what streamed so far, with the run's timings
     const lastMessage = (toolCalls?: ToolCall[]): HarnessEvent => ({
       content,
@@ -152,9 +154,11 @@ async function* run(
         const stream = client.stream({
           messages: history,
           signal,
-          tools: definitions.length > 0
-            ? definitions.filter((definition) => !consumedInitialToolNames.has(definition.function.name))
-            : undefined,
+          tools: initialToolCallsCompleted
+            ? []
+            : definitions.length > 0
+              ? definitions.filter((definition) => !consumedInitialToolNames.has(definition.function.name))
+              : undefined,
         });
 
         for await (const event of stream) {
@@ -284,14 +288,15 @@ async function* run(
 
       let result: ToolResult;
       const isRepeatedInitialToolCall = consumedInitialToolNames.has(toolCall.function.name);
+      const isToolCallAfterInitialRoute = initialToolCallsCompleted;
 
-      if (isRepeatedInitialToolCall) repeatedInitialToolCall = true;
+      if (isRepeatedInitialToolCall || isToolCallAfterInitialRoute) rejectedToolCallAfterInitialRoute = true;
 
-      if (repeatedInitialToolCall) {
+      if (rejectedToolCallAfterInitialRoute) {
         result = {
           content: isRepeatedInitialToolCall
             ? `Error: Tool ${toolCall.function.name} was already executed as an initial routed action and cannot be called again in this run.`
-            : `Error: Tool ${toolCall.function.name} was not executed because the initial routed tool was requested again.`,
+            : `Error: Tool ${toolCall.function.name} was not executed because the initial routed action had already completed.`,
           isError: true,
         };
       } else if (!tool) {
@@ -395,8 +400,10 @@ async function* run(
       if (timings) yield { timings, type: "turn_end" };
     }
 
-    if (repeatedInitialToolCall) {
-      content = "The initially routed tool was requested again after it had already run. Stopping to avoid repeating the task.";
+    if (isInitialToolCallTurn) initialToolCallsCompleted = true;
+
+    if (rejectedToolCallAfterInitialRoute) {
+      content = "A tool was requested after the initial routed action had already run. Stopping to avoid additional side effects.";
       yield lastMessage();
       yield done("complete");
 
