@@ -97,6 +97,13 @@ jobs:
         run: npm run check
         working-directory: ui/apps/chat
 
+      - name: Preview Prettier output for Agent Runtime files
+        if: ${{ always() && steps.setup.conclusion == 'success' }}
+        run: |
+          npx prettier --write src/lib/stores/agentic/index.svelte.ts tests/unit/agentic-flow.test.ts
+          git diff -- src/lib/stores/agentic/index.svelte.ts tests/unit/agentic-flow.test.ts
+        working-directory: ui/apps/chat
+
       - name: Run linting
         if: ${{ always() && steps.setup.conclusion == 'success' }}
         run: npm run lint
