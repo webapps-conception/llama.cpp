@@ -283,7 +283,7 @@ async function* run(
       const startedAt = Date.now();
 
       let result: ToolResult;
-      repeatedInitialToolCall = consumedInitialToolNames.has(toolCall.function.name);
+      repeatedInitialToolCall ||= consumedInitialToolNames.has(toolCall.function.name);
 
       if (repeatedInitialToolCall) {
         result = {
