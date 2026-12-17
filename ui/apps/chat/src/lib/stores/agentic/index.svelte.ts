@@ -169,6 +169,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * structured result here and stop the outer model loop: a second model turn
  * must not rewrite a failure into an apparent success.
  */
+// Render the runtime result as terminal evidence; never ask the model to paraphrase it.
 function formatAgentRuntimeResult(result: ToolExecutionResult): AgentRuntimeToolExecution {
 	let payload: Record<string, unknown>;
 
