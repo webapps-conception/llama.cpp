@@ -18,6 +18,7 @@ import {
 	BuiltInTool,
 	ContentPartType,
 	MessageRole,
+	ToolCallType,
 	ToolPermissionDecision,
 	ToolSource
 } from '#lib/enums/index.ts';
@@ -476,7 +477,7 @@ describe('agentic flow', () => {
 			messages: USER_MESSAGES,
 			initialToolCall: {
 				id: 'route_1',
-				type: 'function',
+				type: ToolCallType.FUNCTION,
 				function: {
 					name: 'agent_runtime_run_task',
 					arguments: JSON.stringify({ task: 'Read README.md' })
@@ -547,7 +548,7 @@ describe('agentic flow', () => {
 			messages: USER_MESSAGES,
 			initialToolCall: {
 				id: 'route_2',
-				type: 'function',
+				type: ToolCallType.FUNCTION,
 				function: {
 					name: 'agent_runtime_run_task',
 					arguments: JSON.stringify({ task: 'Read README.md' })
